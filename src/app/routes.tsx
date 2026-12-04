@@ -40,6 +40,10 @@ export const router = createBrowserRouter(
           element: <PublicationsPage />,
         },
         {
+          path: "exam-prep",
+          element: <PublicationsPage />,
+        },
+        {
           path: "contacts",
           element: <ContactPage />,
         },

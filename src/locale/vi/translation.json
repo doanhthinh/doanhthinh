@@ -5,7 +5,7 @@
   "achievements": "Thành tích",
   "skills": "Kỹ năng",
   "projects": "Dự án",
-  "publications": "Công bố",
+  "publications": "Ôn thi",
   "services": "Dịch vụ",
   "contact": "Liên hệ",
   "home_page": {
@@ -105,8 +105,8 @@
     ]
   },
   "publications_page": {
-    "title": "Công bố khoa học",
-    "subtitle": "Các bài báo, hội nghị và luận văn đã công bố trong quá trình nghiên cứu."
+    "title": "Ôn thi Tiếng Anh",
+    "subtitle": "Luyện tập Listening & Reading theo cấu trúc 4 Part chuẩn. Tải lên đề Google Forms (.txt / dán văn bản), file .json, ảnh bài đọc hoặc file nghe MP3."
   },
   "about_page": {
     "hero": {
