@@ -17,8 +17,7 @@ export const READING_TEST_3: ExamSet = {
         "Read the text and the questions. Choose the correct answer for each question.",
       format: "mcq",
       passageTitle: "March of the Penguins - film review",
-      passageBody:
-        "Chưa có ảnh bài đọc riêng cho phần này (4 file ảnh đính kèm ở lượt gửi vừa rồi bị trùng với Reading Test 2). Bạn có thể bấm '✎ Sửa bài đọc / Tải ảnh' phía trên hoặc gửi lại đúng ảnh 'March of the Penguins' để gắn vào đề.",
+      passageImage: "/exams/reading-test-3/part-1.png",
       questions: [
         {
           id: "rt3-p1-q1",
@@ -108,8 +107,7 @@ export const READING_TEST_3: ExamSet = {
         "Read the text. Use the sentences to complete the text. Choose the correct sentence for each gap. There is one extra sentence you will not need.",
       format: "gap-match",
       passageTitle: "I think I saw a ghost",
-      passageBody:
-        "Chưa có ảnh bài đọc riêng cho phần này. Bạn có thể bấm '✎ Sửa bài đọc / Tải ảnh' để tải ảnh 'I think I saw a ghost' hoặc kéo thả các câu A–G bên phải.",
+      passageImage: "/exams/reading-test-3/part-2.png",
       gapSentences: [
         {
           label: "A",
@@ -199,8 +197,7 @@ export const READING_TEST_3: ExamSet = {
         "Read the four texts. Which text gives you the answer to each question? Choose the correct text (A-D) for each question.",
       format: "text-match",
       passageTitle: "Flavoursome (Texts A–D)",
-      passageBody:
-        "Chưa có ảnh bài đọc riêng cho phần này. Bạn có thể bấm '✎ Sửa bài đọc / Tải ảnh' để tải ảnh 4 đoạn A–D ('Flavoursome').",
+      passageImage: "/exams/reading-test-3/part-3.png",
       questions: [
         {
           id: "rt3-p3-q1",
@@ -310,8 +307,7 @@ export const READING_TEST_3: ExamSet = {
         "Read the text and answer the questions. Use a maximum of five words for each question.",
       format: "fill",
       passageTitle: "Enjoy life more - schedule your leisure time",
-      passageBody:
-        "Chưa có ảnh bài đọc riêng cho phần này. Bạn có thể bấm '✎ Sửa bài đọc / Tải ảnh' để tải ảnh 'Enjoy life more - schedule your leisure time'.",
+      passageImage: "/exams/reading-test-3/part-4.png",
       questions: [
         {
           id: "rt3-p4-q1",
