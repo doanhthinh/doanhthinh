@@ -101,6 +101,14 @@ export default function PublicationsPage() {
   const [showMistakes, setShowMistakes] = useState(false);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
+  // Drag-and-drop / click-to-place state for Reading Part 2 (gap-match)
+  const [dragPayload, setDragPayload] = useState<{
+    letter: string;
+    fromQuestionId?: string;
+  } | null>(null);
+  const [dragOverQuestionId, setDragOverQuestionId] = useState<string | null>(null);
+  const [selectedBankLetter, setSelectedBankLetter] = useState<string | null>(null);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_EXAMS_KEY, JSON.stringify(uploadedExams));
@@ -137,11 +145,51 @@ export default function PublicationsPage() {
     setActivePartIndex(0);
     setElapsedSeconds(0);
     setShowMistakes(false);
+    setSelectedBankLetter(null);
   };
 
   const handleSelectPart = (index: number) => {
     setActivePartIndex(index);
     setElapsedSeconds(0);
+    setSelectedBankLetter(null);
+  };
+
+  const handleAssignGapSentence = (
+    targetQuestionId: string,
+    letter: string,
+    fromQuestionId?: string
+  ) => {
+    if (!activePart) return;
+    if (studyMode === "exam" && isPartSubmitted) return;
+
+    const normalizedLetter = letter.toUpperCase();
+    setAnswers((prev) => {
+      const next = { ...prev };
+      const existingTargetVal = next[targetQuestionId];
+
+      // Clear previous placement of the dragged letter if coming from another gap
+      if (fromQuestionId && fromQuestionId !== targetQuestionId) {
+        if (existingTargetVal) {
+          next[fromQuestionId] = existingTargetVal;
+        } else {
+          delete next[fromQuestionId];
+        }
+      } else {
+        // If letter was already placed elsewhere from bank, move it cleanly
+        for (const q of activePart.questions) {
+          if (
+            q.id !== targetQuestionId &&
+            (next[q.id] || "").toUpperCase() === normalizedLetter
+          ) {
+            delete next[q.id];
+          }
+        }
+      }
+
+      next[targetQuestionId] = normalizedLetter;
+      return next;
+    });
+    setSelectedBankLetter(null);
   };
 
   const isQuestionCorrect = (q: ExamQuestion, val: string | undefined): boolean => {
@@ -622,7 +670,7 @@ export default function PublicationsPage() {
                         {exam.skill === "reading" ? "READING" : "LISTENING"}
                       </span>
                       <span className="exam-source-tag">
-                        {exam.source === "uploaded" ? "Đã tải lên" : "Đề mẫu"}
+                        {exam.source === "uploaded" ? "Đã tải lên" : "Đề chuẩn"}
                       </span>
                       {exam.source === "uploaded" && (
                         <button
@@ -807,20 +855,6 @@ export default function PublicationsPage() {
                     </div>
                   )}
 
-                  {activePart.gapSentences && activePart.gapSentences.length > 0 && (
-                    <div className="exam-gap-bank">
-                      <h4>Ngân hàng câu để điền (A–G)</h4>
-                      <ul>
-                        {activePart.gapSentences.map((opt) => (
-                          <li key={opt.label}>
-                            <span className="exam-gap-letter">{opt.label}</span>
-                            <span>{opt.text}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
                   {activePart.matchingTexts && activePart.matchingTexts.length > 0 && (
                     <div className="exam-matching-texts">
                       {activePart.matchingTexts.map((item) => (
@@ -835,6 +869,69 @@ export default function PublicationsPage() {
               )}
 
               <div className="exam-questions-pane">
+                {activePart.format === "gap-match" &&
+                  activePart.gapSentences &&
+                  activePart.gapSentences.length > 0 && (
+                    <div className="exam-dnd-bank">
+                      <div className="exam-dnd-bank-head">
+                        <h4>Danh sách câu (A–G) — Kéo thả vào các chỗ trống bên dưới</h4>
+                        <span className="exam-dnd-hint">
+                          Kéo thẻ câu thả vào ô Gap (1)–(6) hoặc bấm chọn câu rồi bấm vào ô Gap
+                        </span>
+                      </div>
+                      <div className="exam-dnd-list">
+                        {activePart.gapSentences.map((opt) => {
+                          const letter = opt.label.toUpperCase();
+                          const placedInGap = activePart.questions.find(
+                            (q) => (answers[q.id] || "").toUpperCase() === letter
+                          );
+                          const isLocked = studyMode === "exam" && isPartSubmitted;
+                          const isPicked = selectedBankLetter === letter;
+
+                          return (
+                            <div
+                              key={letter}
+                              draggable={!isLocked}
+                              onDragStart={(e) => {
+                                if (isLocked) return;
+                                setDragPayload({
+                                  letter,
+                                  fromQuestionId: placedInGap?.id,
+                                });
+                                e.dataTransfer.effectAllowed = "move";
+                                e.dataTransfer.setData("text/plain", letter);
+                              }}
+                              onDragEnd={() => {
+                                setDragPayload(null);
+                                setDragOverQuestionId(null);
+                              }}
+                              onClick={() => {
+                                if (isLocked) return;
+                                setSelectedBankLetter((prev) =>
+                                  prev === letter ? null : letter
+                                );
+                              }}
+                              className={`exam-dnd-card ${
+                                placedInGap ? "is-used" : ""
+                              } ${isPicked ? "is-picked" : ""}`}
+                            >
+                              <span className="exam-dnd-grip" aria-hidden="true">
+                                ⠿
+                              </span>
+                              <span className="exam-gap-letter">{letter}</span>
+                              <span className="exam-dnd-text">{opt.text}</span>
+                              {placedInGap && (
+                                <span className="exam-dnd-placed-tag">
+                                  Gap ({placedInGap.number})
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                 {activePart.questions.map((q, qIdx) => {
                   const prevGroup = qIdx > 0 ? activePart.questions[qIdx - 1].groupLabel : undefined;
                   const showGroupBanner = q.groupLabel && q.groupLabel !== prevGroup;
@@ -937,58 +1034,113 @@ export default function PublicationsPage() {
                           </div>
                         )}
 
-                        {q.format === "gap-match" && (
-                          <>
-                            <div className="exam-pill-group">
-                              {(activePart.gapSentences ||
-                                ["A", "B", "C", "D", "E", "F", "G"].map((l) => ({
-                                  label: l,
-                                  text: "",
-                                }))
-                              ).map((opt) => {
-                                const letter = opt.label.toUpperCase();
-                                const isSelected = userVal.toUpperCase() === letter;
-                                const isDuplicate =
-                                  isSelected && (gapSelectionCounts[letter] || 0) > 1;
-                                const isOptionCorrect =
-                                  q.correctLabel?.toUpperCase() === letter;
+                        {q.format === "gap-match" && (() => {
+                          const assignedSentence = userVal
+                            ? activePart.gapSentences?.find(
+                                (s) => s.label.toUpperCase() === userVal.toUpperCase()
+                              )
+                            : undefined;
+                          const isLocked = studyMode === "exam" && isPartSubmitted;
+                          const isDragTarget = dragOverQuestionId === q.id;
+                          const isDuplicate =
+                            Boolean(userVal) &&
+                            (gapSelectionCounts[userVal.toUpperCase()] || 0) > 1;
 
-                                let stateClass = "";
-                                if (isRevealed && hasKey) {
-                                  if (isOptionCorrect) stateClass = "is-correct";
-                                  else if (isSelected) stateClass = "is-wrong";
-                                } else if (isSelected) {
-                                  stateClass = "is-selected";
+                          return (
+                            <div
+                              className={`exam-dropzone ${
+                                assignedSentence ? "is-filled" : ""
+                              } ${isDragTarget ? "is-drag-over" : ""} ${
+                                selectedBankLetter && !isLocked ? "is-awaiting-click" : ""
+                              } ${isDuplicate && !isRevealed ? "is-duplicate" : ""}`}
+                              onDragOver={(e) => {
+                                if (isLocked) return;
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = "move";
+                                if (dragOverQuestionId !== q.id) {
+                                  setDragOverQuestionId(q.id);
                                 }
-
-                                return (
-                                  <button
-                                    key={letter}
-                                    type="button"
-                                    disabled={studyMode === "exam" && isPartSubmitted}
-                                    title={opt.text}
-                                    className={`exam-pill-btn ${stateClass} ${
-                                      isDuplicate && !isRevealed ? "is-duplicate" : ""
-                                    }`}
-                                    onClick={() => handleAnswerChange(q.id, letter)}
-                                  >
-                                    {letter}
-                                  </button>
-                                );
-                              })}
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverQuestionId === q.id) {
+                                  setDragOverQuestionId(null);
+                                }
+                              }}
+                              onDrop={(e) => {
+                                if (isLocked) return;
+                                e.preventDefault();
+                                const letter =
+                                  dragPayload?.letter ||
+                                  e.dataTransfer.getData("text/plain");
+                                if (letter) {
+                                  handleAssignGapSentence(
+                                    q.id,
+                                    letter,
+                                    dragPayload?.fromQuestionId
+                                  );
+                                }
+                                setDragPayload(null);
+                                setDragOverQuestionId(null);
+                              }}
+                              onClick={() => {
+                                if (isLocked || !selectedBankLetter) return;
+                                handleAssignGapSentence(q.id, selectedBankLetter);
+                              }}
+                            >
+                              {assignedSentence ? (
+                                <div
+                                  className="exam-dropped-item"
+                                  draggable={!isLocked}
+                                  onDragStart={(e) => {
+                                    if (isLocked) return;
+                                    setDragPayload({
+                                      letter: assignedSentence.label.toUpperCase(),
+                                      fromQuestionId: q.id,
+                                    });
+                                    e.dataTransfer.effectAllowed = "move";
+                                    e.dataTransfer.setData(
+                                      "text/plain",
+                                      assignedSentence.label.toUpperCase()
+                                    );
+                                  }}
+                                  onDragEnd={() => {
+                                    setDragPayload(null);
+                                    setDragOverQuestionId(null);
+                                  }}
+                                >
+                                  <span className="exam-dnd-grip" aria-hidden="true">
+                                    ⠿
+                                  </span>
+                                  <span className="exam-gap-letter">
+                                    {assignedSentence.label.toUpperCase()}
+                                  </span>
+                                  <span className="exam-dnd-text">
+                                    {assignedSentence.text}
+                                  </span>
+                                  {!isLocked && (
+                                    <button
+                                      type="button"
+                                      className="exam-drop-clear"
+                                      title="Bỏ câu này khỏi chỗ trống"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleAnswerChange(q.id, "");
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="exam-dropzone-empty">
+                                  {selectedBankLetter
+                                    ? `Bấm vào đây để đặt câu ${selectedBankLetter} vào Gap (${q.number})`
+                                    : `Kéo thả câu A–G vào đây cho Gap (${q.number})`}
+                                </div>
+                              )}
                             </div>
-                            {userVal && activePart.gapSentences && (
-                              <p className="exam-gap-selected-preview">
-                                <strong>{userVal.toUpperCase()}.</strong>{" "}
-                                {
-                                  activePart.gapSentences.find(
-                                    (s) => s.label.toUpperCase() === userVal.toUpperCase()
-                                  )?.text
-                                }
-                              </p>
-                            )}
-                          </>
-                        )}
+                          );
+                        })()}
 
                         {q.format === "text-match" && (
                           <div className="exam-pill-group">
