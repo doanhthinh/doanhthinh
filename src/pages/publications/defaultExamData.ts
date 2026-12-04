@@ -1,6 +1,8 @@
 import type { ExamSet } from "./examTypes";
+import { READING_TEST_2 } from "./exams/readingTest2";
 
 export const DEFAULT_EXAM_SETS: ExamSet[] = [
+  READING_TEST_2,
   {
     id: "demo-reading-1",
     title: "Đề mẫu Reading — Cấu trúc 4 Part chuẩn",

@@ -99,6 +99,7 @@ export default function PublicationsPage() {
   const [editPassageImage, setEditPassageImage] = useState<string | undefined>(undefined);
 
   const [showMistakes, setShowMistakes] = useState(false);
+  const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -783,8 +784,16 @@ export default function PublicationsPage() {
                       <img
                         src={activePart.passageImage}
                         alt={activePart.passageTitle || "Exam passage"}
-                        className="exam-passage-image"
+                        className="exam-passage-image exam-passage-image--zoomable"
+                        onClick={() => setZoomImageUrl(activePart.passageImage!)}
                       />
+                      <button
+                        type="button"
+                        className="exam-zoom-btn"
+                        onClick={() => setZoomImageUrl(activePart.passageImage!)}
+                      >
+                        🔍 Phóng to ảnh bài đọc
+                      </button>
                     </div>
                   )}
 
@@ -929,44 +938,56 @@ export default function PublicationsPage() {
                         )}
 
                         {q.format === "gap-match" && (
-                          <div className="exam-pill-group">
-                            {(activePart.gapSentences ||
-                              ["A", "B", "C", "D", "E", "F", "G"].map((l) => ({
-                                label: l,
-                                text: "",
-                              }))
-                            ).map((opt) => {
-                              const letter = opt.label.toUpperCase();
-                              const isSelected = userVal.toUpperCase() === letter;
-                              const isDuplicate =
-                                isSelected && (gapSelectionCounts[letter] || 0) > 1;
-                              const isOptionCorrect =
-                                q.correctLabel?.toUpperCase() === letter;
+                          <>
+                            <div className="exam-pill-group">
+                              {(activePart.gapSentences ||
+                                ["A", "B", "C", "D", "E", "F", "G"].map((l) => ({
+                                  label: l,
+                                  text: "",
+                                }))
+                              ).map((opt) => {
+                                const letter = opt.label.toUpperCase();
+                                const isSelected = userVal.toUpperCase() === letter;
+                                const isDuplicate =
+                                  isSelected && (gapSelectionCounts[letter] || 0) > 1;
+                                const isOptionCorrect =
+                                  q.correctLabel?.toUpperCase() === letter;
 
-                              let stateClass = "";
-                              if (isRevealed && hasKey) {
-                                if (isOptionCorrect) stateClass = "is-correct";
-                                else if (isSelected) stateClass = "is-wrong";
-                              } else if (isSelected) {
-                                stateClass = "is-selected";
-                              }
+                                let stateClass = "";
+                                if (isRevealed && hasKey) {
+                                  if (isOptionCorrect) stateClass = "is-correct";
+                                  else if (isSelected) stateClass = "is-wrong";
+                                } else if (isSelected) {
+                                  stateClass = "is-selected";
+                                }
 
-                              return (
-                                <button
-                                  key={letter}
-                                  type="button"
-                                  disabled={studyMode === "exam" && isPartSubmitted}
-                                  title={opt.text}
-                                  className={`exam-pill-btn ${stateClass} ${
-                                    isDuplicate && !isRevealed ? "is-duplicate" : ""
-                                  }`}
-                                  onClick={() => handleAnswerChange(q.id, letter)}
-                                >
-                                  {letter}
-                                </button>
-                              );
-                            })}
-                          </div>
+                                return (
+                                  <button
+                                    key={letter}
+                                    type="button"
+                                    disabled={studyMode === "exam" && isPartSubmitted}
+                                    title={opt.text}
+                                    className={`exam-pill-btn ${stateClass} ${
+                                      isDuplicate && !isRevealed ? "is-duplicate" : ""
+                                    }`}
+                                    onClick={() => handleAnswerChange(q.id, letter)}
+                                  >
+                                    {letter}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {userVal && activePart.gapSentences && (
+                              <p className="exam-gap-selected-preview">
+                                <strong>{userVal.toUpperCase()}.</strong>{" "}
+                                {
+                                  activePart.gapSentences.find(
+                                    (s) => s.label.toUpperCase() === userVal.toUpperCase()
+                                  )?.text
+                                }
+                              </p>
+                            )}
+                          </>
                         )}
 
                         {q.format === "text-match" && (
@@ -1325,6 +1346,23 @@ export default function PublicationsPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {zoomImageUrl && (
+        <div
+          className="exam-modal-backdrop"
+          onClick={() => setZoomImageUrl(null)}
+        >
+          <div className="exam-lightbox" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="exam-lightbox-close"
+              onClick={() => setZoomImageUrl(null)}
+            >
+              ×
+            </button>
+            <img src={zoomImageUrl} alt="Zoomed passage" className="exam-lightbox-img" />
           </div>
         </div>
       )}
