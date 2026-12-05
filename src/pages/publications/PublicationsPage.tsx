@@ -46,6 +46,13 @@ function formatTimer(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/** Filters available exam sets by the selected skill or uploaded tab. */
+function filterExamsBySkill(exams: ExamSet[], filter: SkillFilter): ExamSet[] {
+  if (filter === "all") return exams;
+  if (filter === "uploaded") return exams.filter((e) => e.source === "uploaded");
+  return exams.filter((e) => e.skill === filter);
+}
+
 export default function PublicationsPage() {
   const { t } = useTranslation();
 
@@ -58,18 +65,17 @@ export default function PublicationsPage() {
     [uploadedExams]
   );
 
-  const filteredExams = useMemo(() => {
-    if (skillFilter === "all") return allExams;
-    if (skillFilter === "uploaded") return allExams.filter((e) => e.source === "uploaded");
-    return allExams.filter((e) => e.skill === skillFilter);
-  }, [allExams, skillFilter]);
+  const filteredExams = useMemo(
+    () => filterExamsBySkill(allExams, skillFilter),
+    [allExams, skillFilter]
+  );
 
   const [activeExamId, setActiveExamId] = useState<string>(
     () => loadUploadedExams()[0]?.id ?? DEFAULT_EXAM_SETS[0].id
   );
   const activeExam = useMemo(
-    () => allExams.find((e) => e.id === activeExamId) ?? allExams[0],
-    [allExams, activeExamId]
+    () => filteredExams.find((e) => e.id === activeExamId) ?? filteredExams[0],
+    [filteredExams, activeExamId]
   );
 
   const [activePartIndex, setActivePartIndex] = useState<number>(0);
@@ -146,6 +152,17 @@ export default function PublicationsPage() {
     setElapsedSeconds(0);
     setShowMistakes(false);
     setSelectedBankLetter(null);
+  };
+
+  const handleFilterChange = (nextFilter: SkillFilter) => {
+    setSkillFilter(nextFilter);
+    const nextFiltered = filterExamsBySkill(allExams, nextFilter);
+    if (nextFiltered.length > 0 && !nextFiltered.some((e) => e.id === activeExamId)) {
+      setActiveExamId(nextFiltered[0].id);
+      setActivePartIndex(0);
+      setElapsedSeconds(0);
+      setSelectedBankLetter(null);
+    }
   };
 
   const handleSelectPart = (index: number) => {
@@ -293,6 +310,7 @@ export default function PublicationsPage() {
         setUploadedExams((prev) => [...sets, ...prev]);
         setActiveExamId(sets[0].id);
         setActivePartIndex(0);
+        setSkillFilter("all");
         setShowImportModal(false);
       } catch {
         setImportError("Không đọc được file JSON. Vui lòng kiểm tra cú pháp.");
@@ -633,7 +651,7 @@ export default function PublicationsPage() {
                 key={f.id}
                 type="button"
                 className={`exam-filter-chip ${skillFilter === f.id ? "exam-filter-chip--active" : ""}`}
-                onClick={() => setSkillFilter(f.id)}
+                onClick={() => handleFilterChange(f.id)}
               >
                 {f.label}
               </button>
